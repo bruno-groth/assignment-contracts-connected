@@ -1,0 +1,26 @@
+name: contracts-connected
+
+x-app: &app
+  build: .
+  init: true
+  volumes:
+    - ./api:/app/api
+    - ./web:/app/web
+    - ./data:/app/data
+    - ./.claude/context/challenge:/app/.claude/context/challenge:ro
+
+services:
+  api:
+    <<: *app
+    command: npm run dev -w api
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: false
+
+  web:
+    <<: *app
+    command: npm run dev -w web
+    ports:
+      - "127.0.0.1:5173:5173"

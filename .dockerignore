@@ -1,0 +1,6 @@
+*
+!package.json
+!package-lock.json
+!api/package.json
+!web/package.json
+!docker-entrypoint.sh

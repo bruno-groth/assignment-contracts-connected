@@ -10,3 +10,6 @@ coverage/
 !.env.example
 .claude/settings.local.json
 .claude/agent-memory-local/
+
+# Uploaded and generated contracts
+/data/

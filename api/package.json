@@ -1,0 +1,17 @@
+{
+  "name": "@contracts-connected/api",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "experiment": "node src/superdoc-experiment.ts"
+  },
+  "dependencies": {
+    "@superdoc/sdk": "^2.36.0",
+    "fastify": "^5.12.9",
+    "fflate": "^0.8.4"
+  }
+}
