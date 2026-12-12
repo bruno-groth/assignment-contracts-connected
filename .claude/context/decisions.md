@@ -34,3 +34,15 @@ Format: `ID | Date | Decision | Why | Replaces`
 | D26 | 2026-12-12 | As little friction as possible: few fields to type | Set by the human | - |
 | D27 | 2026-12-12 | The human manages `ai-history/`. Agents leave it alone | Set by the human | - |
 | D28 | 2026-12-12 | Task 1 approved. SuperDoc fills contracts in place, and its hidden change to the footer's page-number formatting is accepted | The human checked the result in Word | - |
+| D29 | 2026-12-12 | "Our standard" is the saved template's wording | The uploaded contracts are deleted after setup | D19 |
+| D30 | 2026-12-12 | The next subcontract number is suggested and used with one click, kept as simple as possible | Set by the human | Part of D9 |
+| D31 | 2026-12-12 | No paste box, and no AI reading of pasted details | Set by the human; it only read text labelled like the brief's, so it suited just the demo | - |
+| D32 | 2026-12-12 | Tasks 3 and 4 run in parallel after tasks 1 and 2 are committed | Set by the human | - |
+| D33 | 2026-12-12 | Fields with the same value in all uploaded contracts are marked as not double-checked, and have their own tests | Comparing cannot reveal a missed shared value, as with Gulfstream and Summit Ridge | - |
+| D34 | 2026-12-12 | When a clause differs between contracts, both texts are shown and the user picks one | Set by the human; the setup had no way forward | - |
+| D35 | 2026-12-12 | Plan revision 2 approved: saved templates, three screens, tasks 2 to 8 | Approved by the human at gate 1 | D22 |
+| D36 | 2026-12-12 | Contract amounts are above $0 and below $1 billion, with at most two decimals. Retainage is a whole number from 0% to 100%. Dates are read month first | Confirmed by the human | - |
+| D37 | 2026-12-12 | When two fields have the same value in a contract, Renee picks which field each place belongs to | Set by the human; a wrong label would repeat in every new contract | - |
+| D38 | 2026-12-12 | If the same text follows the subcontractor name everywhere, the app asks whether the longer text is the full name. The template cannot be saved until it is answered | Set by the human; a leftover such as ", LLC" would put a wrong legal name in every new contract | - |
+| D39 | 2026-12-12 | Not in the MVP: a final broad search for leftover values, and refusing files with notes, comments, drawings or symbols. Both are listed as known limits | Set by the human | - |
+| D40 | 2026-12-12 | Task 2 approved, with the rare cases in `plan.md` accepted as known limits | Approved by the human at gate 3 | - |
