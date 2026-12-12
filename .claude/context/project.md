@@ -37,6 +37,7 @@ Monorepo, simple Node API in TypeScript, Vue with TypeScript, Docker containers,
 **Gemini API** (checked 2026-12-12)
 
 - Free-tier text models include `gemini-4-hydrogen`, `gemini-3.8-flash` and `gemini-3.6-flash` ([pricing](https://ai.google.dev/gemini-api/docs/pricing)).
+- Real calls on 2026-12-12 with the Palmetto contract: `gemini-4-hydrogen` returned 503 (high demand) three times out of three. `gemini-3.8-flash` returned all 17 values correctly in 18 s, and ran past the 20 s limit in another call.
 - It can return JSON that follows a schema ([structured output](https://ai.google.dev/gemini-api/docs/structured-output)). Node package: `@google/genai`.
 - Free-tier limits for these models are shown only in the AI Studio account, not in the docs.
 - **Google uses free-tier content to improve its products.** The sample contracts are fictional; real customer contracts would need a paid tier.

@@ -58,10 +58,11 @@ If the AI fails or no key is set, the same rows appear empty and each copied val
 - If the source amount in words does not match its figures, or is written differently from our format, stop the setup with a clear message and ask for another file or a correction in Word. The same applies to a retainage such as `five percent (10%)`.
 - Matching is case-sensitive, apart from the deliberate uppercase form. Do not count a value twice when it equals its own uppercase form.
 
-**Incomplete company name (D38)**
+**Incomplete values (D38, D41)**
 
 - Compare the text right after the name in every place it appears, ignoring case. If they all continue with the same text, such as `.` or `, LLC`, suggest the longer name. The correct full name never triggers this, because the signature block ends right after it.
-- This applies to names found by AI and to names copied by hand.
+- This applies to values found by AI and to values copied by hand.
+- The same check covers the scope name, scope description, project name, project address and project owner. For example, `Electrical` is always followed by ` Work`, so the app asks whether `Electrical Work` is the full value.
 
 **Typed values (D23)**
 
@@ -139,7 +140,7 @@ Errors are `{ error: { code, message, fields? } }`. An unknown id returns 404.
 | 1 | Project setup and SuperDoc test | One command starts both services. SuperDoc fills the Palmetto contract in place | 45 min | Done |
 | 2 | Reader, finder, value formats, catalog | The reader returns the 51 text paragraphs of each sample. The finder returns exactly the 30 places QA listed for each, without `Vice President` in Summit Ridge. Amount words match all three samples. The matching and typed-value rules hold | 45 min | Done |
 | 3 | Template creation, comparison and proof | See below | 75 min | In progress |
-| 4 | AI suggestions and fallback | With mocked responses: an invented value is dropped, a Gemini failure calls OpenRouter, an OpenRouter failure or unusable answer moves to the next free model, and all failing returns `null`. One real call per provider works | 35 min | In progress |
+| 4 | AI suggestions and fallback | With mocked responses: an invented value is dropped, a Gemini failure calls OpenRouter, an OpenRouter failure or unusable answer moves to the next free model, and all failing returns `null`. One real call per provider works | 35 min | Done |
 | 5 | Contract from template, and all routes | Bayside fills with no differences. Missing values show as labels and block download. An edited template is refused. Every error above has a test | 40 min | To do |
 | 6 | Screen 1 | Three samples need one drop and one confirmation. Missing fields, an incomplete name, shared places and differing clauses cannot be skipped. Works with no AI key | 60 min | To do |
 | 7 | Screens 2 and 3 | Bayside needs 11 typed values and 3 clicks. Retainage is never preselected. A second contract skips the setup | 35 min | To do |
