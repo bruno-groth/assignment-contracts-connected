@@ -20,3 +20,17 @@ Format: `ID | Date | Decision | Why | Replaces`
 | D12 | 2026-12-12 | AI provider: Gemini API, free models within free limits | Set by the human | - |
 | D13 | 2026-12-12 | License: AGPL-3.0 | Matches SuperDoc's open-source license | - |
 | D14 | 2026-12-12 | `CLAUDE.md` lives in the root and explains how we work. `README.md` has only description, how to run, technologies and license | Set by the human | - |
+| D15 | 2026-12-12 | Fallback AI provider: OpenRouter with free models, used when Gemini fails or reaches its limit | Set by the human; OpenCode's docs limit its free chat models to OpenCode itself | - |
+| D16 | 2026-12-12 | The submitted Bayside `.docx` has real values for subcontract number and effective date, not placeholders | Set by the human | - |
+| D17 | 2026-12-12 | The submitted Bayside `.docx` uses subcontract number `NB-2026-047-SC-006` and effective date June 22, 2026 | Set by the human; the brief does not give them | - |
+| D18 | 2026-12-12 | AGPL-3.0 for our code. The README states that SuperDoc includes a proprietary engine | `@superdoc/docx-engine` has its own license, so D13's reason was incomplete | D13 |
+| D19 | 2026-12-12 | "Our standard" in the review step is the contract the user uploads | The brief gives no separate standard | - |
+| D20 | 2026-12-12 | Bayside's title line is "Concrete Work" | Confirmed by the human | - |
+| D21 | 2026-12-12 | Use several agents in parallel whenever possible | Set by the human | - |
+| D22 | 2026-12-12 | Prototype plan approved: flow, structure, packages, catalog fields and tasks in `plan.md` | Approved by the human at gate 1 | - |
+| D23 | 2026-12-12 | Safety rules added to `plan.md`: every expected field must be handled before download, retainage only in full form, a mismatch between words and figures blocks download, and values match only as a whole. Common typed formats are accepted | QA and a second design review found ways an old value could stay in the new contract unnoticed | - |
+| D24 | 2026-12-12 | OpenRouter rotates through its free models on demand, with no fixed model | Set by the human; free models change often | - |
+| D25 | 2026-12-12 | The product creates and saves reusable templates. A new contract comes from a saved template, never from a copy of an older contract | Set by the human; `plan.md` is being revised | Part of D22 |
+| D26 | 2026-12-12 | As little friction as possible: few fields to type | Set by the human | - |
+| D27 | 2026-12-12 | The human manages `ai-history/`. Agents leave it alone | Set by the human | - |
+| D28 | 2026-12-12 | Task 1 approved. SuperDoc fills contracts in place, and its hidden change to the footer's page-number formatting is accepted | The human checked the result in Word | - |

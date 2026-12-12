@@ -32,7 +32,7 @@ Monorepo, simple Node API in TypeScript, Vue with TypeScript, Docker containers,
 - Packages: `superdoc` (browser editor), `@superdoc/vue` (Vue) and `@superdoc/sdk` (Node, works without a browser).
 - The editor quickstart asks for Node 22.12 or newer ([quickstart](https://docs.superdoc.dev/editor/quickstart)). The host has Node 20.14.0.
 - It supports content controls, which can act as fillable fields. Its document comparison currently fails on a body that contains them ([comparison limits](https://docs.superdoc.dev/document-api/document-comparison)).
-- License: AGPLv3 or commercial.
+- License: `superdoc` and `@superdoc/sdk` are AGPLv3, or commercial. `superdoc` depends on `@superdoc/docx-engine`, which is proprietary: it may be used only through SuperDoc, and not reverse engineered, redistributed or used to build a competing product ([license](https://unpkg.com/@superdoc/docx-engine@0.38.0/DOCX-ENGINE-LICENSE.md)).
 
 **Gemini API** (checked 2026-12-12)
 
@@ -41,9 +41,13 @@ Monorepo, simple Node API in TypeScript, Vue with TypeScript, Docker containers,
 - Free-tier limits for these models are shown only in the AI Studio account, not in the docs.
 - **Google uses free-tier content to improve its products.** The sample contracts are fictional; real customer contracts would need a paid tier.
 
-**OpenCode API** (checked 2026-12-12)
+**OpenRouter, the fallback** (checked 2026-12-12)
 
-- The docs say: "Free-tier chat models require OpenCode; use paid models or Go from other clients" ([docs](https://opencode.ai/docs/zen/)). Not tested.
+- Free models can be called over HTTP with an API key, at `https://openrouter.ai/api/v1` ([quickstart](https://openrouter.ai/docs/quickstart)).
+- Free limits: 20 requests per minute, and 50 per day for accounts with less than 10 credits purchased ([limits](https://openrouter.ai/docs/api-reference/limits)).
+- `openrouter/free` picks a free model that supports the requested features ([free router](https://openrouter.ai/docs/guides/routing/routers/free-router.md)).
+- JSON schema output is supported by some free models only, and strictness varies by provider, so its output must be validated ([structured outputs](https://openrouter.ai/docs/features/structured-outputs)).
+- Whether a free model's provider may train on the content depends on the account's privacy settings ([privacy](https://openrouter.ai/docs/features/privacy-and-logging)).
 
 ## The three sample contracts
 
@@ -64,4 +68,4 @@ All are Northgate subcontracts with the same structure and eight articles.
 
 Bayside Concrete Co., for the Lakewood Elementary School Addition. Values are in the brief. The Palmetto contract is for the same project, so it shows that project's number, address and owner.
 
-The brief does not give Bayside's retainage, subcontract number or effective date; see D8 and D9 in `decisions.md`. The original `catalog.json` has no code for retainage or effective date; see D10.
+The brief does not give Bayside's retainage, subcontract number or effective date; see D8, D9 and D17 in `decisions.md`. The original `catalog.json` has no code for retainage or effective date; see D10.

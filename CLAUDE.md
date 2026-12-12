@@ -65,6 +65,7 @@ Work stops at each gate until the human explicitly approves. Approval covers onl
 |---|---|---|
 | `.claude/context/project.md` | Verified facts (loaded above) | Orchestrator |
 | `.claude/context/decisions.md` | Decisions the human approved | Orchestrator |
+| `.claude/context/plan.md` | Approved design and task status | Orchestrator |
 | `.claude/context/open-questions.md` | What is still unknown | Orchestrator |
 | `.claude/context/challenge/` | Original brief, catalog and contracts | Nobody; read-only input |
 
