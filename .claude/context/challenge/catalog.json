@@ -1,0 +1,148 @@
+{
+  "merge_fields": [
+    {
+      "code": "buying_company_name",
+      "label": "General Contractor Name",
+      "type": "text",
+      "description": "Legal name of the company issuing the subcontract (the buyer)."
+    },
+    {
+      "code": "buying_company_issuing_office_address",
+      "label": "General Contractor Office Address",
+      "type": "address",
+      "description": "Full address of the buyer's issuing office."
+    },
+    {
+      "code": "buying_company_default_signer_name",
+      "label": "General Contractor Signer Name",
+      "type": "text",
+      "description": "Person who signs for the buyer."
+    },
+    {
+      "code": "buying_company_default_signer_title",
+      "label": "General Contractor Signer Title",
+      "type": "text",
+      "description": "Job title of the buyer's signer."
+    },
+    {
+      "code": "buying_company_license",
+      "label": "General Contractor License",
+      "type": "text",
+      "description": "Buyer's contractor license number."
+    },
+    {
+      "code": "selling_company_name",
+      "label": "Subcontractor Name",
+      "type": "text",
+      "description": "Legal name of the subcontractor (the seller)."
+    },
+    {
+      "code": "selling_company_dba",
+      "label": "Subcontractor DBA",
+      "type": "text",
+      "description": "Trade name the subcontractor does business as."
+    },
+    {
+      "code": "selling_company_issuing_office_address",
+      "label": "Subcontractor Address",
+      "type": "address",
+      "description": "Full address of the seller's office."
+    },
+    {
+      "code": "selling_company_license_number",
+      "label": "Subcontractor License Number",
+      "type": "text",
+      "description": "Seller's contractor license number."
+    },
+    {
+      "code": "selling_company_tin",
+      "label": "Subcontractor Tax ID",
+      "type": "text",
+      "description": "Seller's taxpayer identification number."
+    },
+    {
+      "code": "selling_company_default_signer_name",
+      "label": "Subcontractor Signer Name",
+      "type": "text",
+      "description": "Person who signs for the seller."
+    },
+    {
+      "code": "selling_company_default_signer_title",
+      "label": "Subcontractor Signer Title",
+      "type": "text",
+      "description": "Job title of the seller's signer."
+    },
+    {
+      "code": "project_name",
+      "label": "Project Name",
+      "type": "text",
+      "description": "Name of the construction project."
+    },
+    {
+      "code": "project_number",
+      "label": "Project Number",
+      "type": "text",
+      "description": "Buyer's internal project number."
+    },
+    {
+      "code": "project_location_address",
+      "label": "Project Address",
+      "type": "address",
+      "description": "Full address of the job site."
+    },
+    {
+      "code": "project_owner_name",
+      "label": "Project Owner",
+      "type": "text",
+      "description": "Company or entity that owns the project."
+    },
+    {
+      "code": "project_estimated_start_date",
+      "label": "Start Date",
+      "type": "date",
+      "description": "Date the work starts."
+    },
+    {
+      "code": "project_estimated_end_date",
+      "label": "Completion Date",
+      "type": "date",
+      "description": "Date the work must be substantially complete."
+    },
+    {
+      "code": "scope_name",
+      "label": "Scope Name",
+      "type": "text",
+      "description": "Short name of the trade or scope (e.g. Electrical)."
+    },
+    {
+      "code": "scope_description",
+      "label": "Scope Description",
+      "type": "long_text",
+      "description": "Description of the work the subcontractor performs."
+    },
+    {
+      "code": "scope_contract_number",
+      "label": "Subcontract Number",
+      "type": "text",
+      "description": "Number of this subcontract."
+    },
+    {
+      "code": "scope_amount",
+      "label": "Contract Amount",
+      "type": "currency",
+      "description": "Contract sum in figures, e.g. $10,000.00."
+    },
+    {
+      "code": "scope_amount_in_words",
+      "label": "Contract Amount in Words",
+      "type": "text",
+      "description": "Contract sum written out in words."
+    },
+    {
+      "code": "scope_due_date",
+      "label": "Scope Due Date",
+      "type": "date",
+      "description": "Date the subcontract must be signed by."
+    }
+  ]
+}
