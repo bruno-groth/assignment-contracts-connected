@@ -64,6 +64,14 @@ If the AI fails or no key is set, the same rows appear empty and each copied val
 - This applies to values found by AI and to values copied by hand.
 - The same check covers the scope name, scope description, project name, project address and project owner. For example, `Electrical` is always followed by ` Work`, so the app asks whether `Electrical Work` is the full value.
 
+**Clause choices (D34, D46)**
+
+- A choice is offered only when its texts carry the same labels. Otherwise the app probably misread a value, so setup stops and shows the sentence. This can also stop a valid pair of contracts.
+- When the texts differ in a number or date, she can still choose, but first sees that it looks like a value that changes per contract.
+- A value of another contract counts only when it can be read in exactly one way and all its places agree. Otherwise setup stops with `VALUE_UNCLEAR`, naming the file, the field and the sentence.
+- When wording differs, the three optional fields need an explicit answer before clauses are shown.
+- The same labels in every text also mean that no field can disappear from the template.
+
 **Typed values (D23)**
 
 - Accept common forms such as `638000`, `$638,000`, `7/13/2026`, `5` and `5%`, ignoring spaces around them, and write them in the contract's format. Refuse anything unclear with a message.
@@ -82,7 +90,7 @@ If the AI fails or no key is set, the same rows appear empty and each copied val
 
 | Stage | What must match | If not |
 |---|---|---|
-| Past contracts to template | The template, filled with each contract's own values, equals that contract paragraph by paragraph, including the title. A difference is accepted only in a clause where Renee picked another text | No template is saved |
+| Past contracts to template | The template, filled with each contract's own values, equals that contract paragraph by paragraph. The old title of an uploaded contract is ignored, because the app replaces it (D43); the title of the new template must be exactly `Subcontract [Subcontract Number]`. A difference is accepted only in a clause where Renee picked another text | No template is saved |
 | Template is clean | No value from any uploaded contract is left in it, including the title | No template is saved |
 | Template unchanged | Its SHA-256 fingerprint is checked before each use | Refused |
 | Template to contract | The template text with the entered values equals the output exactly, in order and number | Output deleted |
@@ -104,15 +112,27 @@ If the AI fails or no key is set, the same rows appear empty and each copied val
 - Splitting the page-number runs makes the numbers smaller in LibreOffice (about 11 pt to 8 pt; the file asks for 8 pt).
 - When the experiment is deleted, stop giving the `web` container access to `data/` and the challenge folder. Otherwise the dev server can serve an unfinished contract and bypass `NOT_READY`.
 
+## API folders (D45)
+
+| Folder in `api/src/` | Modules | Job |
+|---|---|---|
+| (root) | `server.ts`, `app.ts` | Start the API |
+| `catalog/` | `catalog.ts`, `catalog.json` | The fields a contract can have |
+| `contract/` | `reader.ts`, `finder.ts`, `formats.ts`, `errors.ts` | Read a contract and find values in it |
+| `template/` | `setup.ts`, `comparison.ts`, `filler.ts`, `proof.ts` | Create, fill and prove |
+| `ai/` | `suggestions.ts` | Suggest field values |
+
+Each test sits next to its module. Task 5 adds its routes and storage in folders of their own. No index files that only re-export.
+
 ## API
 
 Errors are `{ error: { code, message, fields? } }`. An unknown id returns 404.
 
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
-| `POST /api/setups` | `{ files: [{ name, content }] }`, base64, 15 MB in total | 201 `{ id, suggestedBy, fields, sharedPlaces, clauses }` | 400 `NOT_A_WORD_FILE`, 413, 422 `HAS_TRACKED_CHANGES`, `HAS_CONTENT_CONTROLS`, `AMOUNT_MISMATCH`, `RETAINAGE_MISMATCH`, `DIFFERENT_LAYOUT` |
-| `POST /api/setups/:id/check` | `{ fields: [{ code, sourceText }] }` | 200 `{ fields, sharedPlaces, clauses }` | 422 `NOT_IN_DOCUMENT` |
-| `POST /api/templates` | `{ setupId, name, fields, placeChoices, clauseChoices }` | 201 `{ id, name, wording }` | 422 `FIELDS_MISSING`, `NAME_NOT_CONFIRMED`, `PLACE_NOT_CHOSEN`, `CLAUSE_NOT_CHOSEN`; 500 `WORDING_CHANGED`, `FILL_FAILED` |
+| `POST /api/setups` | `{ files: [{ name, content }] }`, base64, 15 MB in total | 201 `{ id, suggestedBy, fields, sharedPlaces, clauses }` | 400 `NOT_A_WORD_FILE`, 413, 422 `HAS_TRACKED_CHANGES`, `HAS_CONTENT_CONTROLS`, `AMOUNT_MISMATCH`, `RETAINAGE_MISMATCH`, `DIFFERENT_LAYOUT`, `VALUE_UNCLEAR` |
+| `POST /api/setups/:id/check` | `{ fields: [{ code, sourceText, keepAsIs? }], placeChoices?, clauseChoices? }` (D44) | 200 `{ fields, sharedPlaces, clauses }` | 422 `NOT_IN_DOCUMENT`, `VALUE_UNCLEAR` |
+| `POST /api/templates` | `{ setupId, name, fields, placeChoices, clauseChoices }`, with the same fields as above (D44) | 201 `{ id, name, wording }` | 422 `FIELDS_MISSING`, `NAME_NOT_CONFIRMED`, `PLACE_NOT_CHOSEN`, `CLAUSE_NOT_CHOSEN`, `VALUE_UNCLEAR`; 500 `WORDING_CHANGED`, `FILL_FAILED` |
 | `GET /api/templates` | - | 200 `{ templates, projects, retainageSeen }` | - |
 | `GET /api/templates/:id/document` | - | 200 `.docx` | - |
 | `POST /api/contracts` | `{ templateId, values }`; `null` means not entered yet | 201 `{ id, ready, missing, values, wording }` | 422 `INVALID_VALUE`; 409 `TEMPLATE_CHANGED`; 500 `WORDING_CHANGED`, `FILL_FAILED` |
@@ -124,7 +144,7 @@ Errors are `{ error: { code, message, fields? } }`. An unknown id returns 404.
 
 ## Catalog
 
-`api/src/catalog.json` is a copy of the original plus:
+`api/src/catalog/catalog.json` is a copy of the original plus:
 
 - `scope_retainage_percentage`, "Retainage", type `percentage` (new type)
 - `scope_effective_date`, "Effective Date", type `date`
@@ -139,7 +159,7 @@ Errors are `{ error: { code, message, fields? } }`. An unknown id returns 404.
 |---|---|---|---|---|
 | 1 | Project setup and SuperDoc test | One command starts both services. SuperDoc fills the Palmetto contract in place | 45 min | Done |
 | 2 | Reader, finder, value formats, catalog | The reader returns the 51 text paragraphs of each sample. The finder returns exactly the 30 places QA listed for each, without `Vice President` in Summit Ridge. Amount words match all three samples. The matching and typed-value rules hold | 45 min | Done |
-| 3 | Template creation, comparison and proof | See below | 75 min | In progress |
+| 3 | Template creation, comparison and proof | See below | 75 min | Done |
 | 4 | AI suggestions and fallback | With mocked responses: an invented value is dropped, a Gemini failure calls OpenRouter, an OpenRouter failure or unusable answer moves to the next free model, and all failing returns `null`. One real call per provider works | 35 min | Done |
 | 5 | Contract from template, and all routes | Bayside fills with no differences. Missing values show as labels and block download. An edited template is refused. Every error above has a test | 40 min | To do |
 | 6 | Screen 1 | Three samples need one drop and one confirmation. Missing fields, an incomplete name, shared places and differing clauses cannot be skipped. Works with no AI key | 60 min | To do |
@@ -172,5 +192,9 @@ If time runs short, cut in this order: styling, the number suggestion, saving ne
 - Wrong amounts in words are missed in two rare layouts: extra text between the bracket and the words, as in `$412,750.00 (the sum of …)`, and `(US)` between the words and `Dollars`.
 - The setup stops for a valid contract if the paragraph with the contract amount also has another amount in words only, such as `Five Hundred Dollars per day`, or if another amount in figures comes right after the amount in words. The message should show that sentence.
 - The contract amount in another wording beside figures without cents, such as `four hundred twelve thousand seven hundred fifty dollars ($412,750)`, is not reported.
+- A wrongly copied value that is also common legal wording, such as only `Work` as the scope name, can replace that wording with a label. The list of places and the template preview show it.
+- Setup stops for valid contracts when a value is unclear: a signature date that differs from the effective date, retainage with steps such as "ten percent (10%), reduced to five percent (5%)", or both address paragraphs reworded. She can continue without that contract.
+- Swapping only the numbers of two articles is offered as a clause choice, with the warning.
+- Two contracts whose clauses mention different fields stop the setup, even when both are right (D46).
 - Non-breaking spaces or hyphens, double spaces and curly versus straight apostrophes count as different text, so a value written that way is not found.
 - Footnotes, endnotes, comments, drawings and special symbols are not read, and text in newer text boxes is read twice. Such files are not refused.

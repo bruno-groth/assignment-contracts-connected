@@ -3,16 +3,16 @@ name: contracts-connected
 x-app: &app
   build: .
   init: true
-  volumes:
-    - ./api:/app/api
-    - ./web:/app/web
-    - ./data:/app/data
-    - ./.claude/context/challenge:/app/.claude/context/challenge:ro
 
 services:
   api:
     <<: *app
     command: npm run dev -w api
+    volumes:
+      - ./api:/app/api
+      - ./web:/app/web
+      - ./data:/app/data
+      - ./.claude/context/challenge:/app/.claude/context/challenge:ro
     ports:
       - "127.0.0.1:3000:3000"
     env_file:
@@ -22,5 +22,9 @@ services:
   web:
     <<: *app
     command: npm run dev -w web
+    # No contracts here: the dev server would serve them, even one that is not ready to download.
+    volumes:
+      - ./api:/app/api
+      - ./web:/app/web
     ports:
       - "127.0.0.1:5173:5173"

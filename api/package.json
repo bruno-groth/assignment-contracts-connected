@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
-    "experiment": "node src/superdoc-experiment.ts"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@superdoc/sdk": "^2.36.0",

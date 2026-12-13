@@ -16,11 +16,7 @@ The first build takes about a minute on a fast connection, and longer on a slow 
 
 The application starts without any API keys. To add them, copy `.env.example` to `.env` and fill in the values.
 
-The screens are not built yet. For now the page shows the result of a Word filling experiment, which you create with:
-
-```bash
-docker compose run --rm api npm run experiment -w api
-```
+The screens are not built yet, so the page only shows a title.
 
 Type checks and tests also run in the container:
 
