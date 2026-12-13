@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { catalog, type Field } from './catalog.ts';
 
 const original = JSON.parse(
-  readFileSync(new URL('../../.claude/context/challenge/catalog.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../.claude/context/challenge/catalog.json', import.meta.url), 'utf8'),
 ) as { merge_fields: Field[] };
 
 test('the catalog keeps the 24 original fields unchanged and adds only retainage and effective date', () => {

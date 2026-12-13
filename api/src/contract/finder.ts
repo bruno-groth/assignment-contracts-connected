@@ -1,4 +1,4 @@
-import { catalog } from './catalog.ts';
+import { catalog } from '../catalog/catalog.ts';
 import {
   amountInWords, formatAmount, formatLongDate, formatRetainage, formatShortDate,
   NUMBER_WORDS, parseAmount, parseDate, parsePercent,

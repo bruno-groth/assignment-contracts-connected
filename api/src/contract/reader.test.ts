@@ -9,7 +9,7 @@ const FOOTER = 'word/footer1.xml';
 
 const readSample = (name: string) =>
   new Uint8Array(
-    readFileSync(new URL(`../../.claude/context/challenge/docs/subcontract-${name}.docx`, import.meta.url)),
+    readFileSync(new URL(`../../../.claude/context/challenge/docs/subcontract-${name}.docx`, import.meta.url)),
   );
 
 /** Replaces raw XML in one part of a sample. Fails if the text to replace is not there. */

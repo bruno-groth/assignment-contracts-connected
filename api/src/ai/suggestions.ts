@@ -1,7 +1,7 @@
-import { catalog, type Field } from './catalog.ts';
-import { findPlaces } from './finder.ts';
-import { parseAmount, parseDate, parsePercent } from './formats.ts';
-import type { Contract } from './reader.ts';
+import { catalog, type Field } from '../catalog/catalog.ts';
+import { findPlaces } from '../contract/finder.ts';
+import { parseAmount, parseDate, parsePercent } from '../contract/formats.ts';
+import type { Contract } from '../contract/reader.ts';
 
 export interface Suggestions {
   suggestedBy: 'gemini' | 'openrouter' | null;

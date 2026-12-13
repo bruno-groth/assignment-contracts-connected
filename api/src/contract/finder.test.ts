@@ -10,7 +10,7 @@ const FOOTER = 'word/footer1.xml';
 const readSample = (name: string) =>
   readContract(
     new Uint8Array(
-      readFileSync(new URL(`../../.claude/context/challenge/docs/subcontract-${name}.docx`, import.meta.url)),
+      readFileSync(new URL(`../../../.claude/context/challenge/docs/subcontract-${name}.docx`, import.meta.url)),
     ),
   );
 

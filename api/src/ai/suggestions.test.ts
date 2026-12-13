@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { readContract } from './reader.ts';
+import { readContract } from '../contract/reader.ts';
 
 const contract = readContract(
   new Uint8Array(
-    readFileSync(new URL('../../.claude/context/challenge/docs/subcontract-palmetto-drywall.docx', import.meta.url)),
+    readFileSync(new URL('../../../.claude/context/challenge/docs/subcontract-palmetto-drywall.docx', import.meta.url)),
   ),
 );
 const contractText = contract.paragraphs.map(({ text }) => text).join('\n');
