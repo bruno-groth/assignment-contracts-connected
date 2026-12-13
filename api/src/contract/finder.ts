@@ -34,7 +34,23 @@ const IN_PERCENTAGE = '(?:-|\\s+)(?:and\\s+)?';
 
 /** Every place where the contract shows this value, in reading order within each part. */
 export function findPlaces(contract: Contract, code: string, sourceText: string): Place[] {
-  const patterns = patternsFor(code, sourceText.trim());
+  return search(contract, patternsFor(code, sourceText.trim()));
+}
+
+/**
+ * Places with the same text in a letter case that findPlaces does not find, such as the name in the
+ * body when it was copied in capitals. A signer title fills its line, so there it finds all or nothing.
+ */
+export function findOtherCases(contract: Contract, code: string, sourceText: string): Place[] {
+  const value = sourceText.trim();
+  const isText = catalog.some((field) => field.code === code && ['text', 'long_text', 'address'].includes(field.type));
+  if (value === '' || !isText || SIGNER_TITLES.includes(code)) return [];
+  const found = findPlaces(contract, code, value);
+  return search(contract, [{ form: 'exact', regex: wholeValue(value, { anyCase: true }) }]).filter((place) =>
+    !found.some(({ part, index, start }) => part === place.part && index === place.index && start === place.start));
+}
+
+function search(contract: Contract, patterns: Pattern[]): Place[] {
   return contract.paragraphs.flatMap(({ part, index, text }) =>
     patterns
       .flatMap(({ form, regex }) =>
@@ -90,12 +106,12 @@ const escape = (value: string) => value.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 const signerTitle = (value: string) => new RegExp(`(?<=^Title: )${escape(value)}$`, 'gu');
 
 /** Matches the value only when it is not part of a longer word, code or number. */
-function wholeValue(value: string): RegExp {
+function wholeValue(value: string, { anyCase = false } = {}): RegExp {
   const beforeNumber = /^\d/.test(value) ? '(?<!\\d[.,])' : '';
   const afterNumber = /\d$/.test(value) ? '(?![.,]\\d)' : '';
   const before = `(?<![\\p{L}\\p{M}\\p{N}][-‐‑]?)${beforeNumber}`;
   const after = `(?![-‐‑]?[\\p{L}\\p{M}\\p{N}])${afterNumber}`;
-  return new RegExp(before + escape(value) + after, 'gu');
+  return new RegExp(before + escape(value) + after, anyCase ? 'giu' : 'gu');
 }
 
 /** Like wholeValue, but "Five Hundred" also does not match inside "One Thousand, Five Hundred". */

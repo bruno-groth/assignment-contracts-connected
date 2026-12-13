@@ -1,7 +1,7 @@
 import { catalog } from '../catalog/catalog.ts';
 import { ContractError } from '../contract/errors.ts';
 import { fillText, writeValue, type TemplatePlace } from './filler.ts';
-import { findMismatch, findPlaces, type Place } from '../contract/finder.ts';
+import { findMismatch, findOtherCases, findPlaces, type Place } from '../contract/finder.ts';
 import { NUMBER_WORDS, parseDate } from '../contract/formats.ts';
 import type { Contract, Paragraph } from '../contract/reader.ts';
 
@@ -211,6 +211,10 @@ const TYPED_VALUES: Record<string, RegExp> = {
   percentage: new RegExp(`\\b${NUMBER_WORD}(?:[ -]${NUMBER_WORD})* percent(?: \\(\\d{1,3}%\\))?|\\d+(?:\\.\\d+)? ?(?:%|percent)`, 'gi'),
 };
 
+/** True for a date in any letter case. "Section 12, 2026" only looks like one. */
+export const hasDate = (text: string) =>
+  (text.match(new RegExp(TYPED_VALUES.date ?? '', 'gi')) ?? []).some((date) => parseDate(date) !== null);
+
 function asExact(code: string, text: string): string | null {
   try {
     return writeValue(code, 'exact', text);
@@ -236,6 +240,36 @@ export function checkFormats(reference: Contract, claims: Claim[], file: string)
     if (!field || !TYPED_VALUES[field.type] || claim.form === 'words' || isInOurFormat(field.code, claim.text)) continue;
     const sentence = reference.paragraphs.find(isAt(claim))?.text;
     throw unclearValue(file, [field.code], sentence, `${file}: ${formatAdvice(field.code, field.label, claim.text)} Then add the file again.`);
+  }
+}
+
+/** Common words, such as "Electrical Work", that the legal text can also use in another letter case. */
+const DESCRIBES_WORK = ['scope_name', 'scope_description'];
+export const canStayInOtherCase = (code: string) => DESCRIBES_WORK.includes(code);
+
+/** Places with this value in another letter case. They would stay in the template as fixed text. */
+function leftInOtherCase(contract: Contract, claims: Claim[], code: string, value: string): Place[] {
+  const others = claims.filter(({ codes }) => !codes.includes(code));
+  return findOtherCases(contract, code, value).filter((place) =>
+    !others.some((claim) => isAt(claim)(place) && claim.start <= place.start && place.end <= claim.end));
+}
+
+/** The letter case to use instead of this one, because it would leave the value in other places. */
+export function suggestOtherCase(contract: Contract, claims: Claim[], code: string, value: string): string | null {
+  const texts = leftInOtherCase(contract, claims, code, value).map(({ text }) => text);
+  const complete = texts.find((text) => leftInOtherCase(contract, claims, code, text).length === 0);
+  return complete ?? (canStayInOtherCase(code) ? texts[0] : null) ?? null;
+}
+
+/** Stops when no single letter case finds a value everywhere, so that no answer could replace it completely. */
+export function checkLetterCase(reference: Contract, claims: Claim[], values: Values, file: string): void {
+  for (const { code, label } of expectedFields) {
+    const value = values.get(code);
+    if (value === undefined || canStayInOtherCase(code) || suggestOtherCase(reference, claims, code, value) !== null) continue;
+    const [left] = leftInOtherCase(reference, claims, code, value);
+    if (!left) continue;
+    throw unclearValue(file, [code], reference.paragraphs.find(isAt(left))?.text,
+      `${file}: the ${label} is also written as "${left.text}". Please write it the same way everywhere, then add the file again.`);
   }
 }
 

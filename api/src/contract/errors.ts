@@ -12,7 +12,11 @@ export type ContractErrorCode =
   | 'PLACE_NOT_CHOSEN'
   | 'CLAUSE_NOT_CHOSEN'
   | 'FILL_FAILED'
-  | 'WORDING_CHANGED';
+  | 'WORDING_CHANGED'
+  | 'TEMPLATE_CHANGED'
+  | 'INVALID_VALUE'
+  | 'NOT_READY'
+  | 'NOT_FOUND';
 
 /** One paragraph, place or title that is not what it should be. */
 export interface Difference {
@@ -32,6 +36,8 @@ export interface ErrorDetails {
   fields?: string[];
   /** The text in the contract that caused it. */
   sentence?: string;
+  /** One message for each field with a value that was not accepted. */
+  fieldMessages?: Record<string, string>;
   differences?: Difference[];
   cause?: unknown;
 }

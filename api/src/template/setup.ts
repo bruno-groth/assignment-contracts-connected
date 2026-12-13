@@ -2,14 +2,15 @@ import { createHash } from 'node:crypto';
 import { strFromU8, unzipSync } from 'fflate';
 import { catalog } from '../catalog/catalog.ts';
 import {
-  checkFormats, checkMismatch, checkSameLabels, claimPlaces, compareLines, expectedFields, hasMovedParagraphs, labelLines, labelOf,
-  readValues, textEdits, type Claim, type Line, type Reading, type Values, type Variant,
+  canStayInOtherCase, checkFormats, checkLetterCase, checkMismatch, checkSameLabels, claimPlaces, compareLines, expectedFields, hasDate, hasMovedParagraphs, labelLines, labelOf,
+  readValues, suggestOtherCase, textEdits, type Claim, type Line, type Reading, type Values, type Variant,
 } from './comparison.ts';
 import { ContractError } from '../contract/errors.ts';
 import { fillContract, writeValue, type TemplatePlace } from './filler.ts';
 import type { Place } from '../contract/finder.ts';
 import { proveTemplate } from './proof.ts';
 import { readContract, type Contract } from '../contract/reader.ts';
+import { highestNumber, isSameProject, type NewCompanyData } from '../storage/company.ts';
 
 export interface UploadedFile {
   name: string;
@@ -58,7 +59,11 @@ export interface ReviewedField {
   sourceText: string | null;
   status: FieldStatus;
   places: PlaceInSentence[];
-  /** The longer value, when this one looks incomplete and the user has not answered yet. */
+  /**
+   * The longer value, when this one looks incomplete and the user has not answered yet. Or the value
+   * in the letter case of the body, when this one would leave it there: keepAsIs does not answer that,
+   * except for the scope name and description.
+   */
   suggestion: string | null;
 }
 
@@ -82,6 +87,8 @@ export interface Review {
   sharedPlaces: SharedPlace[];
   /** Empty until every field, suggestion and shared place has an answer, and also the optional fields when wording differs. */
   clauses: Clause[];
+  /** Sentences of the template with a date that is not a field, so every new contract repeats it (D49). Empty until every field has an answer. */
+  fixedDates: string[];
 }
 
 /** The content of template.json. It holds labels only, no value from a past contract. */
@@ -107,12 +114,14 @@ export interface Project {
 export interface CompanyData {
   projects: Project[];
   retainageSeen: { value: string; project: string | null; contracts: number }[];
+  /** Where retainageSeen comes from. The number tells whether a contract was already counted. */
+  pastContracts: { number: string | null; project: string | null; retainage: string }[];
 }
 
 export interface SavedSetup {
   file: Uint8Array;
   template: Template;
-  company: CompanyData;
+  company: NewCompanyData;
 }
 
 const OPTIONAL_FIELDS = ['selling_company_dba', 'selling_company_tin', 'scope_due_date'];
@@ -123,22 +132,27 @@ const CHECKED_FOR_MISSING_WORDS = [
 
 /** Everything the first screen shows. Throws ContractError for a file that cannot be used. */
 export function reviewSetup(files: UploadedFile[], answers: Answers): Review {
-  const { fields, sharedPlaces, clauses } = inspect(files, answers);
-  return { fields, sharedPlaces, clauses };
+  const { problem, ...review } = reviewWithProblem(files, answers);
+  if (problem) throw problem;
+  return review;
+}
+
+/** Like reviewSetup, but a problem with the answers so far comes back with the rows, so that she can correct them (D48). */
+export function reviewWithProblem(files: UploadedFile[], answers: Answers): Review & { problem: ContractError | null } {
+  const { fields, sharedPlaces, clauses, fixedDates, problem } = inspect(files, answers);
+  return { fields, sharedPlaces, clauses, fixedDates, problem };
 }
 
 /** Creates the template and proves it. Throws ContractError while an answer is missing, or when the proof fails. */
 export async function createTemplate(files: UploadedFile[], answers: Answers, name: string): Promise<SavedSetup> {
-  const { contracts, values, places, variants, fields, sharedPlaces, clauses } = inspect(files, answers);
+  const { contracts, values, places, variants, fields, sharedPlaces, clauses, problem } = inspect(files, answers);
+  if (problem) throw problem;
   refuseUnanswered(fields, sharedPlaces, clauses);
 
   const [reference, referenceFile] = [contracts[0], files[0]];
   if (!reference || !referenceFile) throw new Error('Unreachable: inspect refuses an empty upload.');
 
-  const chosen = variants.map((texts) => {
-    const choice = clauses.find(({ part, index }) => part === texts[0]?.line.part && index === texts[0].line.index)?.choice;
-    return choice === undefined ? texts[0] : texts.find(({ contracts: users }) => users[0] === choice);
-  }).filter((variant) => variant !== undefined);
+  const chosen = chooseTexts(variants, clauses);
   const templatePlaces = chosen.flatMap(({ line }) => line.places);
 
   const hasNumber = templatePlaces.some(({ code }) => code === 'scope_contract_number');
@@ -182,6 +196,13 @@ export async function createTemplate(files: UploadedFile[], answers: Answers, na
     company: companyData(values),
   };
 }
+
+/** The text of each paragraph in the template. Leaves out a clause without a choice. */
+const chooseTexts = (variants: Variant[][], clauses: Clause[]): Variant[] =>
+  variants.map((texts) => {
+    const choice = clauses.find(({ part, index }) => part === texts[0]?.line.part && index === texts[0].line.index)?.choice;
+    return choice === undefined ? texts[0] : texts.find(({ contracts: users }) => users[0] === choice);
+  }).filter((variant) => variant !== undefined);
 
 function refuseUnanswered(fields: ReviewedField[], sharedPlaces: SharedPlace[], clauses: Clause[]): void {
   const missing = fields.filter((field) => !isHandled(field));
@@ -234,6 +255,8 @@ interface Inspection extends Review {
   places: Claim[];
   /** For each paragraph, its wordings. Empty until the clauses can be compared. */
   variants: Variant[][];
+  /** The first reason why the contracts cannot be compared. Later steps are skipped. */
+  problem: ContractError | null;
 }
 
 function inspect(files: UploadedFile[], answers: Answers): Inspection {
@@ -246,7 +269,18 @@ function inspect(files: UploadedFile[], answers: Answers): Inspection {
     const isKnown = code !== 'scope_amount_in_words' && catalog.some((field) => field.code === code);
     return isKnown && sourceText?.trim() ? [[code, sourceText.trim()]] : [];
   }));
-  for (const [code, value] of known) checkMismatch(reference, referenceFile.name, code, value);
+  let problem: ContractError | null = null;
+  const attempt = <T>(step: () => T): T | undefined => {
+    if (problem) return undefined;
+    try {
+      return step();
+    } catch (error) {
+      if (!(error instanceof ContractError)) throw error;
+      problem = error;
+      return undefined;
+    }
+  };
+  attempt(() => known.forEach((value, code) => checkMismatch(reference, referenceFile.name, code, value)));
 
   const sentenceOf = (place: Place) => ({ ...withoutCodes(place), sentence: textAt(reference, place) });
   const claims = claimPlaces(reference, known);
@@ -258,7 +292,8 @@ function inspect(files: UploadedFile[], answers: Answers): Inspection {
       choice: claim.codes.includes(choice) ? choice : null,
     };
   });
-  checkFormats(reference, claims, referenceFile.name);
+  attempt(() => checkFormats(reference, claims, referenceFile.name));
+  attempt(() => checkLetterCase(reference, claims, known, referenceFile.name));
   const places = claims.map((claim) => {
     const choice = sharedPlaces.find((shared) => isSamePlace(shared, claim))?.choice;
     return choice ? { ...claim, codes: [choice] } : claim;
@@ -268,30 +303,33 @@ function inspect(files: UploadedFile[], answers: Answers): Inspection {
     const value = known.get(code);
     return value !== undefined && claims.some(({ codes }) => codes.includes(code)) ? [[code, writeValue(code, 'exact', value)]] : [];
   }));
-  const readings = contracts.map((contract, position): Reading =>
-    position === 0 ? { values: referenceValues, problem: null } : readValues(reference, places, contract, files[position]?.name ?? ''));
+  const referenceReading: Reading = { values: referenceValues, problem: null };
+  const readings = attempt(() => contracts.map((contract, position) =>
+    position === 0 ? referenceReading : readValues(reference, places, contract, files[position]?.name ?? ''))) ?? [referenceReading];
   const values = readings.map((reading) => reading.values);
 
   const fields = expectedFields.map(({ code, label }): ReviewedField => {
     const answer = answers.fields.findLast((field) => field.code === code);
     const own = claims.filter(({ codes }) => codes.includes(code));
     const isAnsweredAbsent = answer !== undefined && answer.sourceText === null;
+    const value = known.get(code);
+    const otherCase = value === undefined || (answer?.keepAsIs && canStayInOtherCase(code)) ? null : suggestOtherCase(reference, claims, code, value);
     const isDoubleChecked = values.some((items) => items.has(code) && items.get(code) !== referenceValues.get(code));
     return {
       code,
       label,
       optional: OPTIONAL_FIELDS.includes(code),
-      sourceText: known.get(code) ?? null,
+      sourceText: value ?? null,
       status: isAnsweredAbsent ? 'not_in_contracts' : own.length === 0 ? 'not_found' : isDoubleChecked ? 'found' : 'not_double_checked',
       places: own.map(sentenceOf),
-      suggestion: CHECKED_FOR_MISSING_WORDS.includes(code) && !answer?.keepAsIs ? suggestLongerValue(reference, own) : null,
+      suggestion: otherCase ?? (CHECKED_FOR_MISSING_WORDS.includes(code) && !answer?.keepAsIs ? suggestLongerValue(reference, own) : null),
     };
   });
 
   const isReady = fields.every((field) => isHandled(field) && field.suggestion === null)
     && sharedPlaces.every(({ choice }) => choice !== null)
     && withoutPlace(fields, sharedPlaces).length === 0;
-  const variants = isReady ? compareContracts(files, contracts, places, readings) : [];
+  const variants = (isReady && attempt(() => compareContracts(files, contracts, places, readings))) || [];
   const different = variants.filter((texts) => texts.length > 1);
   // A signing deadline that nobody mentioned would look like a clause, so first ask about it.
   const unasked = different.length > 0 ? fields.filter(({ status, optional }) => optional && status === 'not_found') : [];
@@ -301,7 +339,8 @@ function inspect(files: UploadedFile[], answers: Answers): Inspection {
   if (fields.some(({ status, optional }) => status === 'not_in_contracts' && !optional)) {
     clauses.forEach((clause) => { clause.looksLikeValue = true; });
   }
-  return { contracts, values, places, variants, fields, sharedPlaces, clauses };
+  const fixedDates = unasked.length > 0 ? [] : chooseTexts(variants, clauses).map(({ line }) => line.text).filter(hasDate);
+  return { contracts, values, places, variants, fields, sharedPlaces, clauses, fixedDates, problem };
 }
 
 const withoutCodes = ({ part, index, start, end, text, form }: Place): Place => ({ part, index, start, end, text, form });
@@ -413,32 +452,24 @@ function readUpload({ name, content }: UploadedFile): Contract {
 // What the company has used so far
 // ---------------------------------------------------------------------------
 
-function companyData(values: Values[]): CompanyData {
+function companyData(values: Values[]): NewCompanyData {
   const projects: Project[] = [];
-  const retainageSeen: CompanyData['retainageSeen'] = [];
+  const pastContracts: CompanyData['pastContracts'] = [];
   for (const contract of values) {
     const read = (code: string) => contract.get(code) ?? null;
     const name = read('project_name');
     const number = read('project_number');
     const subcontractNumber = read('scope_contract_number');
 
-    let project = projects.find((item) => item.number === number && (number !== null || item.name === name));
+    let project = projects.find((item) => isSameProject(item, { name, number }));
     if (!project) {
       project = { name, number, address: read('project_location_address'), owner: read('project_owner_name'), highestSubcontractNumber: null };
       projects.push(project);
     }
-    if (subcontractNumber && lastNumber(subcontractNumber) > lastNumber(project.highestSubcontractNumber)) {
-      project.highestSubcontractNumber = subcontractNumber;
-    }
+    project.highestSubcontractNumber = highestNumber(project.highestSubcontractNumber, subcontractNumber);
 
     const value = read('scope_retainage_percentage');
-    if (!value) continue;
-    const seen = retainageSeen.find((item) => item.value === value && item.project === project.name);
-    if (seen) seen.contracts++;
-    else retainageSeen.push({ value, project: project.name, contracts: 1 });
+    if (value) pastContracts.push({ number: subcontractNumber, project: project.name, retainage: value });
   }
-  return { projects, retainageSeen };
+  return { projects, pastContracts };
 }
-
-/** 14 for NB-2026-031-SC-014, so that 100 comes after 99. */
-const lastNumber = (value: string | null) => Number(/(\d+)\D*$/.exec(value ?? '')?.[1] ?? -1);

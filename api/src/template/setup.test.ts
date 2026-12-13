@@ -249,15 +249,16 @@ describe('a template from the three samples', () => {
   });
 
   test('the company data has the projects, the highest number and the retainage of each', () => {
-    const { projects, retainageSeen } = saved.summit.company;
+    const { projects, pastContracts } = saved.summit.company;
 
     expect(projects).toEqual([
       { name: RIVERSIDE.project_name, number: 'NB-2026-031', address: RIVERSIDE.project_location_address, owner: RIVERSIDE.project_owner_name, highestSubcontractNumber: 'NB-2026-031-SC-022' },
       { name: VALUES.palmetto.project_name, number: 'NB-2026-047', address: VALUES.palmetto.project_location_address, owner: VALUES.palmetto.project_owner_name, highestSubcontractNumber: 'NB-2026-047-SC-005' },
     ]);
-    expect(retainageSeen).toEqual([
-      { value: 'ten percent (10%)', project: RIVERSIDE.project_name, contracts: 2 },
-      { value: 'five percent (5%)', project: VALUES.palmetto.project_name, contracts: 1 },
+    expect(pastContracts).toEqual([
+      { number: 'NB-2026-031-SC-014', project: RIVERSIDE.project_name, retainage: 'ten percent (10%)' },
+      { number: 'NB-2026-047-SC-005', project: VALUES.palmetto.project_name, retainage: 'five percent (5%)' },
+      { number: 'NB-2026-031-SC-022', project: RIVERSIDE.project_name, retainage: 'ten percent (10%)' },
     ]);
   });
 
