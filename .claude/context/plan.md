@@ -126,12 +126,12 @@ Each test sits next to its module. Task 5 adds its routes and storage in folders
 
 ## API
 
-Errors are `{ error: { code, message, fields? } }`. An unknown id returns 404.
+The exact data is in `api.md`, which wins over this table where they differ (D48). An unknown id returns 404.
 
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
 | `POST /api/setups` | `{ files: [{ name, content }] }`, base64, 15 MB in total | 201 `{ id, suggestedBy, fields, sharedPlaces, clauses }` | 400 `NOT_A_WORD_FILE`, 413, 422 `HAS_TRACKED_CHANGES`, `HAS_CONTENT_CONTROLS`, `AMOUNT_MISMATCH`, `RETAINAGE_MISMATCH`, `DIFFERENT_LAYOUT`, `VALUE_UNCLEAR` |
-| `POST /api/setups/:id/check` | `{ fields: [{ code, sourceText, keepAsIs? }], placeChoices?, clauseChoices? }` (D44) | 200 `{ fields, sharedPlaces, clauses }` | 422 `NOT_IN_DOCUMENT`, `VALUE_UNCLEAR` |
+| `POST /api/setups/:id/check` | `{ fields: [{ code, sourceText, keepAsIs? }], placeChoices?, clauseChoices? }` (D44) | 200 `{ fields, sharedPlaces, clauses }` | A value that cannot be read comes back as `problem`, with the rows |
 | `POST /api/templates` | `{ setupId, name, fields, placeChoices, clauseChoices }`, with the same fields as above (D44) | 201 `{ id, name, wording }` | 422 `FIELDS_MISSING`, `NAME_NOT_CONFIRMED`, `PLACE_NOT_CHOSEN`, `CLAUSE_NOT_CHOSEN`, `VALUE_UNCLEAR`; 500 `WORDING_CHANGED`, `FILL_FAILED` |
 | `GET /api/templates` | - | 200 `{ templates, projects, retainageSeen }` | - |
 | `GET /api/templates/:id/document` | - | 200 `.docx` | - |
@@ -161,10 +161,10 @@ Errors are `{ error: { code, message, fields? } }`. An unknown id returns 404.
 | 2 | Reader, finder, value formats, catalog | The reader returns the 51 text paragraphs of each sample. The finder returns exactly the 30 places QA listed for each, without `Vice President` in Summit Ridge. Amount words match all three samples. The matching and typed-value rules hold | 45 min | Done |
 | 3 | Template creation, comparison and proof | See below | 75 min | Done |
 | 4 | AI suggestions and fallback | With mocked responses: an invented value is dropped, a Gemini failure calls OpenRouter, an OpenRouter failure or unusable answer moves to the next free model, and all failing returns `null`. One real call per provider works | 35 min | Done |
-| 5 | Contract from template, and all routes | Bayside fills with no differences. Missing values show as labels and block download. An edited template is refused. Every error above has a test | 40 min | To do |
-| 6 | Screen 1 | Three samples need one drop and one confirmation. Missing fields, an incomplete name, shared places and differing clauses cannot be skipped. Works with no AI key | 60 min | To do |
-| 7 | Screens 2 and 3 | Bayside needs 11 typed values and 3 clicks. Retainage is never preselected. A second contract skips the setup | 35 min | To do |
-| 8 | Deliverables | Bayside `.docx` checked in Word, README, `PRODUCT.md` | 20 min | To do |
+| 5 | Contract from template, and all routes | Bayside fills with no differences. Missing values show as labels and block download. An edited template is refused. Every error above has a test | 40 min | Approved |
+| 6 | Screen 1 | Three samples need one drop and one confirmation. Missing fields, an incomplete name, shared places and differing clauses cannot be skipped. Works with no AI key | 60 min | Approved |
+| 7 | Screens 2 and 3 | Bayside needs 11 typed values and 3 clicks. Retainage is never preselected. A second contract skips the setup | 35 min | Approved |
+| 8 | Deliverables | Bayside `.docx` checked in Word, README, `PRODUCT.md` | 20 min | Approved. The check in Word is still open |
 
 The estimates above are build effort and turned out too high: task 1 took about 13 minutes to build and task 2 about 6, each estimated at 45. Reviewed on 2026-12-12 at 14:00: 2 h 25 min used since the start, and about 2 h 15 min left including QA, review and approvals.
 
@@ -194,6 +194,8 @@ If time runs short, cut in this order: styling, the number suggestion, saving ne
 - The contract amount in another wording beside figures without cents, such as `four hundred twelve thousand seven hundred fifty dollars ($412,750)`, is not reported.
 - A wrongly copied value that is also common legal wording, such as only `Work` as the scope name, can replace that wording with a label. The list of places and the template preview show it.
 - Setup stops for valid contracts when a value is unclear: a signature date that differs from the effective date, retainage with steps such as "ten percent (10%), reduced to five percent (5%)", or both address paragraphs reworded. She can continue without that contract.
+- The retainage comparison counts uploaded contracts only, not contracts made in the app. If a project is renamed, its earlier rates are no longer linked to it.
+- A reload of the page clears an unfinished form. An API restart removes a setup that is not saved yet.
 - Swapping only the numbers of two articles is offered as a clause choice, with the warning.
 - Two contracts whose clauses mention different fields stop the setup, even when both are right (D46).
 - Non-breaking spaces or hyphens, double spaces and curly versus straight apostrophes count as different text, so a value written that way is not found.
